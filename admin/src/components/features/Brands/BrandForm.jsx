@@ -190,7 +190,7 @@ const BrandForm = ({ initialData, mode, onSubmit, onCancel, isSubmitting }) => {
           </h3>
           
           <Input
-            label="Brand Name"
+            label={ <> Brand Name <span class="text-red-500">*</span> </> }
             name="name"
             value={formData.name}
             onChange={handleChange}
@@ -207,7 +207,7 @@ const BrandForm = ({ initialData, mode, onSubmit, onCancel, isSubmitting }) => {
           </h3>
 
           <Select
-            label="Status"
+            label={ <>Status <span className="text-red-500">*</span></> }
             name="is_active"
             value={(() => {
               // Convert number (1 or 0) to string ("true" or "false") for Select component

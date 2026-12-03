@@ -947,7 +947,7 @@ const validVariants = variants
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Input
-            label="Product Name"
+            label={ <>Product Name <span class="text-red-500">*</span></>}
             placeholder="Enter product name"
             error={errors.name?.message}
             maxLength={validationRules.productName.maxLength}
@@ -965,7 +965,11 @@ const validVariants = variants
           />
 
           <Input
-            label="Product Code (SKU)"
+            label={
+                  <>
+                    Product Code (SKU) <span className="text-red-500">*</span>
+                  </>
+                }
             placeholder="Enter product code"
             error={errors.sku?.message}
             maxLength={validationRules.sku.maxLength}
@@ -1051,7 +1055,7 @@ const validVariants = variants
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Input
-            label="Unit Amount"
+            label={ <> Unit Amount <span className="text-red-500">*</span> </>}
             type="number"
             step="any"
             placeholder="Enter unit amount"

@@ -150,7 +150,7 @@ const CategoryForm = ({ initialData, onSubmit, onCancel, isSubmitting = false })
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Input
-          label="Category Name"
+          label={ <>Category Name <span className="text-red-500">*</span></> }
           name="name"
           value={formData.name}
           onChange={handleChange}
@@ -161,7 +161,7 @@ const CategoryForm = ({ initialData, onSubmit, onCancel, isSubmitting = false })
         />
         
         <Select
-          label="Status"
+          label={ <>Status <span className="text-red-500">*</span></> }
           name="is_active"
           value={(() => {
             // Convert number (1 or 0) to string ("true" or "false") for Select component

@@ -111,7 +111,7 @@ const UnitForm = ({ initialData, onSubmit, onCancel, isSubmitting = false }) => 
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Input
-          label="Unit Code"
+          label={ <>Unit Code <span className="text-red-500">*</span></> }
           name="code"
           value={formData.code}
           onChange={handleChange}
@@ -122,7 +122,7 @@ const UnitForm = ({ initialData, onSubmit, onCancel, isSubmitting = false }) => 
         />
         
         <Input
-          label="Unit Name"
+          label={ <>Unit Name <span className="text-red-500">*</span></> }
           name="name"
           value={formData.name}
           onChange={handleChange}

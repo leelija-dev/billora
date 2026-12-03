@@ -115,7 +115,7 @@ const CategoryModal = ({ isOpen, onClose, onCreate, initialData = null, initialN
               <input type="hidden" name="is_active" value={formData.is_active ? 1 : 0} />
 
               <Input
-                label="Category Name"
+                label={ <>Category Name <span className="text-red-500">*</span> </>}
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
