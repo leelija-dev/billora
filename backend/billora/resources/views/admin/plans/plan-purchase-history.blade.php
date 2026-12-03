@@ -13,6 +13,8 @@
         margin-left: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 0 !important;
         background: linear-gradient(135deg, #f5f7fa 0%, #eef2f6 100%);
     }
 
@@ -38,7 +40,7 @@
     /* Stats Grid */
     .stats-grid {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 24px;
         margin-bottom: 28px;
     }
@@ -238,6 +240,13 @@
     }
 
     /* Responsive */
+    @media (max-width: 1280px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+    }
+
     @media (max-width: 1024px) {
         .stats-grid {
             grid-template-columns: repeat(2, 1fr);
@@ -269,17 +278,27 @@
         .search-wrapper input {
             width: 100%;
         }
+
+        .search-wrapper {
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .purchase-table tbody td:before {
+            width: 100px;
+        }
     }
 </style>
 
 
-<div class="main-content overflow-auto">
+<div class="main-content overflow-auto w-full min-w-0">
     <!-- Modern Header -->
     <header class="modern-header">
-        <div style="padding: 20px 28px;">
-            <div class="flex justify-between items-center flex-wrap gap-4">
+        <div class="px-4 sm:px-7 py-4 sm:py-5">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
                 <div>
-                    <h1 class="text-2xl font-bold bg-gradient-to-r from-gray-800 to-blue-600 bg-clip-text text-transparent">
+                    <h1 class="text-xl sm:text-2xl font-bold bg-gradient-to-r from-gray-800 to-blue-600 bg-clip-text text-transparent">
                         📜 Plans Purchase History
                     </h1>
                     <p class="text-sm text-gray-500 mt-1">Track all plan purchases and payment transactions</p>
@@ -299,7 +318,7 @@
     </header>
 
     <!-- Main Content -->
-    <div style="padding: 24px 28px 40px;">
+    <div class="px-4 sm:px-7 pt-6 pb-10">
         <!-- Success Message -->
         @if(session('success'))
             <div class="bg-green-50 border-l-4 border-green-500 text-green-700 px-5 py-3 rounded-xl mb-6 flex items-center justify-between fade-in">

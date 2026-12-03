@@ -7,6 +7,7 @@
             margin-left: 0 !important;
             width: 100% !important;
             max-width: 100% !important;
+            min-width: 0 !important;
             padding: 0 !important;
         }
         
@@ -218,33 +219,33 @@
         }
     </style>
 
-    <div class="flex h-screen">
+    <div class="flex h-screen w-full min-w-0 overflow-hidden">
         <!-- Include Sidebar -->
         {{-- @include('admin.sidebar') --}}
-        
+
         <!-- Main Content - FULL WIDTH -->
-        <div class="main-content flex-1 overflow-auto">
+        <div class="main-content flex-1 min-w-0 overflow-auto">
             <!-- Top Header - Full Width -->
             <header class="bg-white shadow-sm border-b border-gray-200 w-full">
-                <div class="full-width-container py-5">
-                    <div class="flex justify-between items-center flex-wrap gap-4">
+                <div class="full-width-container py-4 sm:py-5">
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
                         <div>
-                            <h1 class="text-2xl font-bold bg-gradient-to-r from-gray-800 to-blue-600 bg-clip-text text-transparent">
+                            <h1 class="text-xl sm:text-2xl font-bold bg-gradient-to-r from-gray-800 to-blue-600 bg-clip-text text-transparent">
                                 Plans Management
                             </h1>
                             <p class="text-sm text-gray-600 mt-1">Manage subscription plans and pricing</p>
                         </div>
-                        
+
                         <!-- Actions -->
-                        <div class="flex items-center space-x-3 flex-wrap gap-3">
+                        <div class="flex items-center gap-3 flex-wrap w-full sm:w-auto">
                             <!-- Search -->
-                            <div class="relative">
-                                <form method="GET" action="{{ route('admin.plans.index') }}">
-                                    <input type="text" 
+                            <div class="relative flex-1 sm:flex-none">
+                                <form method="GET" action="{{ route('admin.plans.index') }}" class="w-full">
+                                    <input type="text"
                                         name="search"
                                         value="{{ request('search') }}"
-                                        placeholder="Search plans..." 
-                                        class="search-input pl-9 pr-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-transparent w-64 transition-all duration-300">
+                                        placeholder="Search plans..."
+                                        class="search-input pl-9 pr-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-transparent w-full sm:w-64 transition-all duration-300">
                                     <i data-feather="search" class="absolute left-2.5 top-2 w-3.5 h-3.5 text-gray-400"></i>
                                     
                                     @if(request('search'))
@@ -257,15 +258,15 @@
                                 </form>
                             </div>
                             
-                            <a href="{{route('admin.plans.deleted')}}">
-                                <button class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center transition-all duration-300 transform hover:scale-105 hover:shadow-lg btn-hover-effect">
+                            <a href="{{route('admin.plans.deleted')}}" class="flex-1 sm:flex-none">
+                                <button class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center justify-center w-full transition-all duration-300 transform hover:scale-105 hover:shadow-lg btn-hover-effect">
                                     <i data-feather="trash" class="w-4 h-4 mr-2"></i>
                                     Trashed Plans
                                 </button>
                             </a>
-                            
-                            <a href="{{route('admin.plans.create')}}">
-                                <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center transition-all duration-300 transform hover:scale-105 hover:shadow-lg btn-hover-effect">
+
+                            <a href="{{route('admin.plans.create')}}" class="flex-1 sm:flex-none">
+                                <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center justify-center w-full transition-all duration-300 transform hover:scale-105 hover:shadow-lg btn-hover-effect">
                                     <i data-feather="plus" class="w-4 h-4 mr-2"></i>
                                     Add Plan
                                 </button>
@@ -350,7 +351,8 @@
                         </h2>
                     </div>
                     
-                    <div class="overflow-x-auto w-full">
+                    <!-- Desktop Table -->
+                    <div class="hidden md:block overflow-x-auto w-full">
                         <table class="w-full">
                             <thead class="bg-gray-50 border-b border-gray-200">
                                 <tr>
@@ -471,7 +473,114 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="p-4 bg-gray-50">
+
+                    <!-- Mobile Card View -->
+                    <div class="md:hidden divide-y divide-gray-200">
+                        @forelse ($plans as $plan)
+                            <div class="p-4">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex items-center min-w-0">
+                                        <div class="flex-shrink-0 h-10 w-10">
+                                            <div class="h-10 w-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center shadow-md">
+                                                <span class="text-white font-bold">{{ substr($plan->name, 0, 1) }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="ml-3 min-w-0">
+                                            <div class="text-sm font-medium text-gray-900 truncate">{{ $plan->name }}</div>
+                                            @if($plan->description)
+                                                <div class="text-xs text-gray-500 truncate">{!! Str::limit($plan->description, 40) !!}</div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    @if($plan->is_active)
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 whitespace-nowrap">
+                                            Active
+                                        </span>
+                                    @else
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 whitespace-nowrap">
+                                            Inactive
+                                        </span>
+                                    @endif
+                                </div>
+
+                                <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                                    <div>
+                                        <span class="text-xs text-gray-500 block">Price</span>
+                                        <span class="font-bold text-gray-900">
+                                            @if($plan->currency == 'USD')
+                                                ${{ number_format($plan->price, 2) }}
+                                            @else
+                                                ₹{{ number_format($plan->price, 2) }}
+                                            @endif
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span class="text-xs text-gray-500 block">Duration</span>
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                            {{ $plan->duration_days ?? '0' }} days
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span class="text-xs text-gray-500 block">Plan For</span>
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                            {{ ucfirst($plan->screen_type ?? '') }}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span class="text-xs text-gray-500 block">Created</span>
+                                        <span class="text-gray-700">
+                                            <i data-feather="calendar" class="w-3 h-3 inline mr-1"></i>
+                                            {{ $plan->created_at->format('M d, Y') }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                @if($plan->getRelation('features') && $plan->getRelation('features')->count())
+                                    <div class="mt-3">
+                                        <span class="text-xs text-gray-500 block mb-1">Features</span>
+                                        <div>
+                                            @foreach($plan->getRelation('features')->take(3) as $feature)
+                                                <span class="inline-block px-2 py-1 text-xs bg-gray-100 rounded mr-1 mb-1">
+                                                    {{ Str::limit($feature->name, 15) }}
+                                                </span>
+                                            @endforeach
+                                            @if($plan->getRelation('features')->count() > 3)
+                                                <span class="inline-block px-2 py-1 text-xs bg-gray-200 rounded mr-1 mb-1">
+                                                    +{{ $plan->getRelation('features')->count() - 3 }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endif
+
+                                <div class="mt-3 pt-3 border-t border-gray-100 flex justify-end gap-2">
+                                    <a href="{{ route('admin.plans.edit', $plan->id) }}">
+                                        <button class="action-icon text-blue-600 hover:text-blue-900 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200" title="Edit">
+                                            <i data-feather="edit-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </a>
+                                    <button onclick="deletePlan({{ $plan->id }})" class="action-icon text-red-600 hover:text-red-900 p-2 rounded-lg hover:bg-red-50 transition-all duration-200" title="Delete">
+                                        <i data-feather="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-8 text-center">
+                                <i data-feather="inbox" class="mx-auto h-10 w-10 text-gray-400"></i>
+                                <h3 class="mt-2 text-sm font-medium text-gray-900">No plans found</h3>
+                                <p class="mt-1 text-sm text-gray-500">Get started by creating a new plan.</p>
+                                <div class="mt-4">
+                                    <a href="{{ route('admin.plans.create') }}">
+                                        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-all duration-300">
+                                            <i data-feather="plus" class="w-4 h-4 mr-2 inline"></i>
+                                            Add Plan
+                                        </button>
+                                    </a>
+                                </div>
+                            </div>
+                        @endforelse
+                    </div>
+                    <div class="p-4 bg-gray-50 overflow-x-auto">
                         {{ $plans->links('pagination::tailwind') }}
                     </div>
                 </div>
