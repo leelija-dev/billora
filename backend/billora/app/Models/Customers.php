@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Customers extends  Authenticatable  //Model
 {
- use HasApiTokens, Notifiable;
+ use HasApiTokens, Notifiable, SoftDeletes ;
  
 protected $table="customers";
 

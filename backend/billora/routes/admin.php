@@ -45,6 +45,13 @@ Route::middleware(['web', 'admin.auth'])->prefix('admin')->group(function () {
         Route::post('/send-mail', [CustomerController::class, 'sendMail'])->name('admin.customers.send-mail');
         // Route::get('mail-verify/{id}', [App\Http\Controllers\admin\CustomerController::class, 'mailVerify'])->name('admin.customers.mail-verify');
         Route::get('/send-verification-mail/{id}', [CustomerController::class, 'sendVerificationMail'])->name('customer.sendVerificationMail');
+
+
+        Route::get('/trash', [CustomerController::class, 'trash'])->name('admin.customers.trash');
+        Route::delete('/{id}', [CustomerController::class, 'destroy'])->name('admin.customers.destroy');
+        Route::patch('/{id}/restore', [CustomerController::class, 'restore'])->name('admin.customers.restore');
+        Route::delete('/{id}/force-delete', [CustomerController::class, 'forceDelete'])->name('admin.customers.forceDelete');
+        Route::post('/{id}/verify-email', [CustomerController::class, 'manualVerifyEmail'])->name('customers.verifyEmail');
         });
     Route::prefix('plans')->group(function () {
         Route::get('/', [PlansController::class, 'index'])->name('admin.plans.index');

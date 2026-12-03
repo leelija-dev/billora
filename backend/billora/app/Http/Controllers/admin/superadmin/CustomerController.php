@@ -17,7 +17,7 @@ class CustomerController extends Controller
   {
     $cacheKey = "customers_index_" . md5($request->fullUrl());
     $data = Cache::tags(['customers'])->remember($cacheKey,600,function () use ($request) {
-    $query = Customers::query();
+    $query = Customers::with(['plan']);
 
     // Search logic
     if ($request->filled('search')) {
@@ -52,12 +52,14 @@ class CustomerController extends Controller
     $activeCustomers = Customers::where('is_active', true)->count();
     $inactiveCustomers = Customers::where('is_active', false)->count();
     $verifiedCustomers = Customers::where('email_verified_at', '!=', null)->count();
+    
     return [
       'customers'=>$customers,
       'activeCustomers'=>$activeCustomers,
       'inactiveCustomers'=>$inactiveCustomers,
       'totalCustomers'=>$totalCustomers,
-      'verifiedCustomers'=>$verifiedCustomers
+      'verifiedCustomers'=>$verifiedCustomers,
+      'deletedCustomers'  => Customers::onlyTrashed()->count(),
     ];
     });
     return view('admin.customers.index', $data);
@@ -606,5 +608,62 @@ public function sendVerificationMail($customer_id)
 </body>
 </html>";
     return $html;  
+}
+
+
+public function destroy($id)
+{
+    $customer = Customers::findOrFail($id);
+    $customer->delete();
+    Cache::tags(['customers'])->flush();
+    return redirect()->back()->with('success', 'Customer moved to trash.');
+}
+
+public function trash(Request $request)
+{
+    $query = Customers::onlyTrashed()->with('plan');
+
+    if ($request->filled('search')) {
+        $search = $request->search;
+        $query->where(function ($q) use ($search) {
+            $q->where('name', 'like', "%{$search}%")
+              ->orWhere('email', 'like', "%{$search}%");
+        });
+    }
+    
+    $customers = $query->latest('deleted_at')->paginate(10)->withQueryString();
+    Cache::tags(['customers'])->flush();
+    return view('admin.customers.deleted-customer', compact('customers'));
+}
+
+public function restore($id)
+{
+    $customer = Customers::onlyTrashed()->findOrFail($id);
+    $customer->restore();
+    Cache::tags(['customers'])->flush();
+    return redirect()->route('admin.customers.trash')->with('success', 'Customer restored successfully.');
+}
+
+public function forceDelete($id)
+{
+    $customer = Customers::onlyTrashed()->findOrFail($id);
+    $customer->forceDelete();
+    Cache::tags(['customers'])->flush();
+    return redirect()->route('admin.customers.trash')->with('success', 'Customer permanently deleted.');
+}
+public function manualVerifyEmail($id)
+{
+    $customer = Customers::findOrFail($id);
+
+    if ($customer->email_verified_at) {
+        return redirect()->back()->with('error', 'This customer is already verified.');
+    }
+
+    $customer->forceFill([
+        'email_verified_at'  => now(),
+        'verification_token' => null,
+    ])->save();
+  Cache::tags(['customers'])->flush();
+    return redirect()->back()->with('success', $customer->name . "'s email was verified.");
 }
 }

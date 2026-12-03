@@ -42,35 +42,30 @@ const Login = () => {
     redirectHandled.current = false;
   }, [searchParams]);
 
-  // Handle redirect after login with delay
+  // Handle redirect after login
   useEffect(() => {
-    if (isLoggedIn && user && !redirectHandled.current) {
-      redirectHandled.current = true;
+    if (!isLoggedIn || !user || redirectHandled.current) return;
+    redirectHandled.current = true;
 
-      const redirectTimer = setTimeout(() => {
-        const pendingPlan = localStorage.getItem("pendingPlan");
-
-        if (pendingPlan) {
-          try {
-            const planData = JSON.parse(pendingPlan);
-            router.push("/order-summary");
-            return;
-          } catch (e) {
-            localStorage.removeItem("pendingPlan");
-          }
-        }
-
-        const redirectUrl = searchParams.get("redirect");
-        if (redirectUrl) {
-          router.push(redirectUrl);
-        } else {
-          const hasActivePlan = user?.plan_id && user?.is_active === 1;
-          router.push(hasActivePlan ? "/" : "/pricing");
-        }
-      }, 2000);
-
-      return () => clearTimeout(redirectTimer);
+    const pendingPlan = localStorage.getItem("pendingPlan");
+    if (pendingPlan) {
+      try {
+        JSON.parse(pendingPlan);
+        router.replace("/order-summary");
+        return;
+      } catch (e) {
+        localStorage.removeItem("pendingPlan");
+      }
     }
+
+    const redirectUrl = searchParams.get("redirect");
+    if (redirectUrl) {
+      router.replace(redirectUrl);
+      return;
+    }
+
+    const hasActivePlan = user?.plan_id && user?.is_active === 1;
+    router.replace(hasActivePlan ? "/" : "/pricing");
   }, [isLoggedIn, user, router, searchParams]);
 
   const validateEmail = (value) => {
@@ -152,7 +147,7 @@ const Login = () => {
   };
 
   // If already logged in, show loading or redirect
-  if (isLoggedIn && user && !redirectHandled.current) {
+  if (isLoggedIn && user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
         <div className="text-center">

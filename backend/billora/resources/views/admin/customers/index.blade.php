@@ -2,755 +2,902 @@
 @section('title', 'All Customers')
 @section('content')
 
-<style>
-    * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
+    @php
+        // keep the search term when switching between All / Active / Inactive
+        $q = request()->filled('search') ? ['search' => request('search')] : [];
+        $current = request()->filled('status') ? (string) request('status') : 'all';
+    @endphp
 
-    body {
-        background: linear-gradient(135deg, #f5f7fa 0%, #f0f2f5 100%);
-        min-height: 100vh;
-    }
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    /* Main Content */
-    .main-content {
-        padding: 24px 32px;
-        width: 100%;
-    }
-
-    @media (max-width: 768px) {
-        .main-content {
-            padding: 16px 20px;
+    <style>
+        /* Everything is scoped to .cm so it can't leak into your admin layout */
+        .cm {
+            --ink: #17202b;
+            --muted: #64707d;
+            --faint: #94a0ac;
+            --line: #e3e8ee;
+            --paper: #f3f5f8;
+            --surface: #ffffff;
+            --accent: #0f766e;
+            --accent-soft: #e0f2ef;
+            --danger: #d1344a;
+            --danger-soft: #fdeaed;
+            --warn-soft: #fff4dc;
+            --warn: #8a5a00;
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            color: var(--ink);
+            padding: 28px 32px 96px;
+            background: var(--paper);
+            min-height: 100vh;
+            overflow-x: hidden;
         }
-    }
 
-    /* Card */
-    .card {
-        background: white;
-        border-radius: 24px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.03);
-        overflow: hidden;
-        border: 1px solid #eef2f6;
-    }
-
-    /* Header */
-    .card-header {
-        padding: 24px 28px;
-        border-bottom: 1px solid #eef2f6;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 16px;
-    }
-
-    .card-header h1 {
-        font-size: 24px;
-        font-weight: 700;
-        color: #1e293b;
-        margin: 0;
-        letter-spacing: -0.3px;
-    }
-
-    .card-header p {
-        font-size: 13px;
-        color: #64748b;
-        margin-top: 4px;
-    }
-
-    /* Stats Grid */
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 20px;
-        padding: 24px 28px;
-        background: #ffffff;
-        border-bottom: 1px solid #eef2f6;
-    }
-
-    .stat-card {
-        background: #f8fafc;
-        padding: 20px;
-        border-radius: 16px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        transition: all 0.2s;
-    }
-
-    .stat-card:hover {
-        background: #f1f5f9;
-    }
-
-    .stat-info h3 {
-        font-size: 12px;
-        font-weight: 600;
-        color: #64748b;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 8px;
-    }
-
-    .stat-number {
-        font-size: 28px;
-        font-weight: 800;
-        color: #1e293b;
-    }
-
-    .stat-icon {
-        width: 48px;
-        height: 48px;
-        background: white;
-        border-radius: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-    }
-
-    .stat-icon svg {
-        width: 24px;
-        height: 24px;
-        fill: #2563eb;
-    }
-
-    /* Toolbar */
-    .toolbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 16px;
-        padding: 20px 28px;
-        background: white;
-        border-bottom: 1px solid #eef2f6;
-    }
-
-    .action-group {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        flex-wrap: wrap;
-    }
-
-    /* Buttons */
-    .btn {
-        padding: 8px 18px;
-        border-radius: 10px;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        border: none;
-        text-decoration: none;
-    }
-
-    .btn-primary {
-        background: #2563eb;
-        color: white;
-    }
-
-    .btn-primary:hover {
-        background: #1d4ed8;
-        transform: translateY(-1px);
-    }
-
-    .btn-danger {
-        background: #ef4444;
-        color: white;
-    }
-
-    .btn-danger:hover {
-        background: #dc2626;
-        transform: translateY(-1px);
-    }
-
-    /* Search Box */
-    .search-wrapper {
-        position: relative;
-        width: 320px;
-    }
-
-    .search-wrapper svg {
-        position: absolute;
-        left: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 16px;
-        height: 16px;
-        fill: #94a3b8;
-    }
-
-    .search-wrapper input {
-        width: 100%;
-        padding: 8px 12px 8px 38px;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        font-size: 13px;
-        transition: all 0.2s;
-        outline: none;
-        background: #f8fafc;
-    }
-
-    .search-wrapper input:focus {
-        border-color: #2563eb;
-        background: white;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-    }
-
-    /* Filter Select */
-    .filter-select {
-        padding: 8px 12px;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        font-size: 13px;
-        background: #f8fafc;
-        cursor: pointer;
-        outline: none;
-        transition: all 0.2s;
-    }
-
-    .filter-select:focus {
-        border-color: #2563eb;
-        background: white;
-    }
-
-    /* Table Container */
-    .table-container {
-        overflow-x: auto;
-        padding: 0 28px 24px 28px;
-    }
-
-    table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    th {
-        text-align: left;
-        padding: 14px 12px;
-        font-size: 12px;
-        font-weight: 600;
-        color: #64748b;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        background: transparent;
-        border-bottom: 1px solid #eef2f6;
-    }
-
-    td {
-        padding: 16px 12px;
-        border-bottom: 1px solid #f1f5f9;
-        font-size: 14px;
-        color: #334155;
-    }
-
-    tr:hover td {
-        background: #fafcff;
-    }
-
-    /* Customer Info */
-    .customer-info {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .customer-avatar {
-        width: 40px;
-        height: 40px;
-        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-weight: 700;
-        font-size: 16px;
-    }
-
-    /* Status Badges */
-    .badge {
-        display: inline-block;
-        padding: 4px 12px;
-        border-radius: 20px;
-        font-size: 11px;
-        font-weight: 600;
-    }
-
-    .badge-active {
-        background: #d1fae5;
-        color: #065f46;
-    }
-
-    .badge-inactive {
-        background: #fee2e2;
-        color: #991b1b;
-    }
-
-    /* Action Buttons */
-    .action-buttons {
-        display: flex;
-        gap: 8px;
-    }
-
-    .action-btn {
-        padding: 6px;
-        background: #f1f5f9;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: all 0.2s;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border: none;
-    }
-
-    .action-btn svg {
-        width: 16px;
-        height: 16px;
-        fill: #64748b;
-    }
-
-    .action-btn:hover {
-        background: #2563eb;
-    }
-
-    .action-btn:hover svg {
-        fill: white;
-    }
-
-    /* Checkbox */
-    .checkbox {
-        width: 18px;
-        height: 18px;
-        cursor: pointer;
-        accent-color: #2563eb;
-    }
-
-    /* Selected Count Badge */
-    .selected-count {
-        position: absolute;
-        top: -8px;
-        right: -8px;
-        background: #ef4444;
-        color: white;
-        font-size: 11px;
-        font-weight: bold;
-        padding: 2px 7px;
-        border-radius: 30px;
-        border: 2px solid white;
-    }
-
-    /* Pagination */
-    .pagination {
-        display: flex;
-        justify-content: flex-end;
-        padding: 16px 28px;
-        border-top: 1px solid #eef2f6;
-    }
-
-    /* Empty State */
-    .empty-state {
-        text-align: center;
-        padding: 60px 20px;
-    }
-
-    .empty-state svg {
-        opacity: 0.5;
-        margin-bottom: 16px;
-        color: #94a3b8;
-    }
-
-    .empty-state p {
-        color: #64748b;
-        font-size: 14px;
-    }
-
-    @media (max-width: 1024px) {
-        .stats-grid {
-            grid-template-columns: repeat(2, 1fr);
+        .cm *,
+        .cm *::before,
+        .cm *::after {
+            box-sizing: border-box;
+            font-family: inherit;
         }
-        .toolbar {
-            flex-direction: column;
-            align-items: stretch;
-        }
-        .search-wrapper {
-            width: 100%;
-        }
-        .action-group {
+
+        .cm a { text-decoration: none; color: inherit; }
+        .cm svg.i { width: 16px; height: 16px; flex: none; }
+
+        /* ---------- Page head ---------- */
+        .cm-head {
+            display: flex;
             justify-content: space-between;
+            align-items: flex-end;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
         }
-    }
+        .cm-head h1 { font-size: 26px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; }
+        .cm-head p { margin-top: 4px; font-size: 14px; color: var(--muted); }
 
-    @media (max-width: 768px) {
-        .stats-grid {
-            grid-template-columns: 1fr;
+        /* ---------- Buttons ---------- */
+        .cm-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 38px;
+            padding: 0 16px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--ink);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .15s, border-color .15s;
         }
-        .card-header {
-            flex-direction: column;
-            align-items: stretch;
+        .cm-btn:hover { background: #f8fafb; border-color: #cfd6de; }
+
+        .cm-btn-solid { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .cm-btn-solid:hover { background: #0b5f58; border-color: #0b5f58; }
+
+        /* higher specificity than ".cm a" so the text stays white */
+        .cm a.cm-btn-danger,
+        .cm button.cm-btn-danger {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: #fff;
         }
-        .table-container {
-            padding: 0 16px 16px 16px;
+        .cm a.cm-btn-danger:hover,
+        .cm button.cm-btn-danger:hover {
+            background: #b82a3e;
+            border-color: #b82a3e;
+            color: #fff;
         }
-        th, td {
-            padding: 12px 8px;
+        .cm-btn-danger .cm-count {
+            background: rgba(255, 255, 255, .22);
+            padding: 1px 8px;
+            border-radius: 999px;
             font-size: 12px;
         }
-        .action-buttons {
-            flex-direction: column;
-            gap: 6px;
+
+        .cm-btn:focus-visible,
+        .cm-icon:focus-visible,
+        .cm-tab:focus-visible,
+        .cm-search input:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
         }
-    }
-</style>
 
-<div class="main-content">
-    <div class="card">
-        <!-- Header -->
-        <div class="card-header">
+        /* ---------- Colour stat cards ---------- */
+        .cm-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 16px; }
+        .cm-stat {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 18px;
+            border-radius: 14px;
+            background: var(--bg);
+            border: 1px solid var(--bd);
+            transition: transform .15s, box-shadow .15s;
+        }
+        a.cm-stat:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(23, 32, 43, .08); }
+        .cm-stat-ico {
+            width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+            background: var(--fg); color: #fff; flex: none;
+        }
+        .cm-stat-ico svg { width: 20px; height: 20px; }
+        .cm-stat-label { font-size: 13px; font-weight: 600; color: var(--fg-dark); opacity: .85; }
+        .cm-stat-num { margin-top: 2px; font-size: 28px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; color: var(--fg-dark); }
+
+        .s-total    { --bg: #eef0ff; --bd: #dcdffb; --fg: #4f46e5; --fg-dark: #2f2a9e; }
+        .s-active   { --bg: #e6f6ec; --bd: #cdebd8; --fg: #16a34a; --fg-dark: #0f6b33; }
+        .s-inactive { --bg: #fff3e0; --bd: #fbe2b8; --fg: #d97706; --fg-dark: #8a5a00; }
+        .s-verified { --bg: #e3f4fb; --bd: #c6e6f4; --fg: #0284c7; --fg-dark: #0b5a85; }
+        .s-deleted  { --bg: #fdeaed; --bd: #f8cfd6; --fg: #d1344a; --fg-dark: #a3243a; }
+
+        /* ---------- Table panel ---------- */
+        .cm-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+        .cm-bar {
+            display: flex; justify-content: space-between; align-items: center; gap: 14px;
+            flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--line);
+        }
+
+        .cm-tabs { display: inline-flex; background: var(--paper); padding: 4px; border-radius: 10px; gap: 2px; }
+        .cm-tab { padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); transition: background .15s, color .15s; }
+        .cm-tab:hover { color: var(--ink); }
+        .cm-tab.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(23, 32, 43, .12); }
+
+        .cm-search { position: relative; width: 320px; max-width: 100%; }
+        .cm-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
+        .cm-search input {
+            width: 100%; height: 38px; padding: 0 12px 0 36px; border: 1px solid var(--line); border-radius: 10px;
+            font-size: 13px; background: var(--paper); color: var(--ink); transition: background .15s, border-color .15s;
+        }
+        .cm-search input::placeholder { color: var(--faint); }
+        .cm-search input:focus { background: var(--surface); border-color: var(--accent); outline-offset: 0; }
+
+        .cm-scroll { overflow-x: auto; }
+        .cm table { width: 100%; border-collapse: collapse; min-width: 860px; }
+        .cm th {
+            text-align: left; padding: 11px 16px; font-size: 12.5px; font-weight: 600; color: var(--muted);
+            background: #fafbfc; border-bottom: 1px solid var(--line); white-space: nowrap;
+        }
+        .cm td { padding: 14px 16px; border-bottom: 1px solid #eef1f4; font-size: 14px; vertical-align: middle; }
+        .cm th.center, .cm td.center { text-align: center; }
+        .cm td.center .cm-actions { justify-content: center; }
+
+        .cm tbody tr { transition: background .12s; }
+        .cm tbody tr:hover { background: #fafbfc; }
+        .cm tbody tr.picked { background: var(--accent-soft); }
+        .cm tbody tr:last-child td { border-bottom: 0; }
+        .cm .col-check { width: 44px; padding-right: 0; }
+        .cm .col-num { width: 52px; color: var(--faint); font-weight: 600; }
+        .cm input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+
+        /* customer cell */
+        .cm-who { display: flex; align-items: center; gap: 12px; min-width: 220px; }
+        .cm-av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 700; flex: none; }
+        .av-0 { background: #dff1ee; color: #0b5f58; }
+        .av-1 { background: #e4e9fb; color: #3347a8; }
+        .av-2 { background: #fbe6ea; color: #a3243a; }
+        .av-3 { background: #fdf0d3; color: #8a5a00; }
+        .av-4 { background: #ece4f8; color: #6a3fa8; }
+        .av-5 { background: #e3eef8; color: #1c5c91; }
+        .cm-name { font-weight: 700; line-height: 1.3; }
+        .cm-mail { font-size: 12.5px; color: var(--muted); line-height: 1.3; word-break: break-all; }
+
+        /* pills */
+        .cm-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+        .cm-pill.plan { background: var(--paper); color: var(--ink); }
+        .cm-pill.on { background: #e1f5e8; color: #14693a; }
+        .cm-pill.off { background: var(--danger-soft); color: #a3243a; }
+        .cm-pill.ok { color: #14693a; padding-left: 0; }
+        .cm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+        .cm-dot.green { background: #16a34a; }
+        .cm-dot.red { background: var(--danger); }
+        .cm-none { color: var(--faint); }
+        .cm-verify {
+            display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+            font-size: 12.5px; font-weight: 600; background: var(--warn-soft); color: var(--warn); transition: filter .15s;
+        }
+        .cm-verify:hover { filter: brightness(.96); }
+
+        .cm-date { white-space: nowrap; font-weight: 600; }
+        .cm-time { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+
+        /* row actions */
+        .cm-actions { display: flex; gap: 4px; justify-content: flex-end; }
+        .cm-icon {
+            width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 0;
+            background: transparent; color: var(--muted); cursor: pointer; position: relative; transition: background .15s, color .15s;
+        }
+        .cm-icon:hover { background: var(--paper); color: var(--ink); }
+        .cm-icon.danger { color: var(--danger); }
+        .cm-icon.danger:hover { background: var(--danger); color: #fff; }
+        .cm-icon[data-tip]::after {
+            content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+            background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px;
+            white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 5;
+        }
+        .cm-icon:hover::after, .cm-icon:focus-visible::after { opacity: 1; }
+
+        /* empty */
+        .cm-empty { text-align: center; padding: 64px 20px; }
+        .cm-empty .ring { width: 56px; height: 56px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; margin: 0 auto 14px; color: var(--faint); }
+        .cm-empty .ring svg { width: 24px; height: 24px; }
+        .cm-empty strong { display: block; font-size: 15px; }
+        .cm-empty span { font-size: 13px; color: var(--muted); }
+
+        .cm-foot {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+            padding: 14px 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted);
+        }
+
+        /* ---------- Selection bar ---------- */
+        .cm-selbar {
+            position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 24px); opacity: 0; pointer-events: none;
+            display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; background: var(--ink); color: #fff;
+            border-radius: 14px; box-shadow: 0 12px 32px rgba(23, 32, 43, .28); z-index: 50;
+            transition: opacity .2s, transform .2s;
+        }
+        .cm-selbar.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+        .cm-selbar b { font-weight: 800; }
+        .cm-selbar .cm-btn { height: 34px; }
+        .cm-selbar .ghost { background: transparent; border-color: rgba(255, 255, 255, .25); color: #fff; }
+        .cm-selbar .ghost:hover { background: rgba(255, 255, 255, .1); }
+
+        /* ---------- Details modal ---------- */
+        .cm-modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .cm-modal[hidden] { display: none; }
+        .cm-modal-backdrop { position: absolute; inset: 0; background: rgba(23, 32, 43, .5); }
+        .cm-modal-card {
+            position: relative; width: 100%; max-width: 680px; max-height: calc(100vh - 40px);
+            display: flex; flex-direction: column; background: var(--surface); border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(23, 32, 43, .3); overflow: hidden; animation: cmPop .18s ease-out;
+        }
+        @keyframes cmPop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+        .cm-modal-head { display: flex; align-items: flex-start; gap: 14px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
+        .cm-modal-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .cm-modal-body { padding: 6px 22px 10px; overflow-y: auto; }
+        .cm-sec { padding: 16px 0; border-bottom: 1px solid #eef1f4; }
+        .cm-sec:last-child { border-bottom: 0; }
+        .cm-sec h3 { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 12px; }
+        .cm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 20px; }
+        .cm-grid .full { grid-column: 1 / -1; }
+        .cm-field dt { font-size: 12.5px; color: var(--muted); margin-bottom: 2px; }
+        .cm-field dd { font-size: 14px; font-weight: 600; word-break: break-word; }
+        .cm-field dd.empty { color: var(--faint); font-weight: 500; }
+        .cm-field dd a { color: var(--accent); text-decoration: underline; }
+        .cm-modal-foot {
+            display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
+            padding: 14px 22px; border-top: 1px solid var(--line); background: #fafbfc;
+        }
+        .cm-modal-foot [hidden] { display: none; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .cm * { transition: none !important; animation: none !important; }
+        }
+
+        @media (hover: none) {
+            .cm-icon[data-tip]::after { display: none; }
+        }
+
+        /* ---------- Tablet ---------- */
+        @media (max-width: 1280px) {
+            .cm-stats { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        /* ---------- Mobile: rows become cards ---------- */
+        @media (max-width: 768px) {
+            .cm { padding: 16px 12px 96px; }
+
+            /* header */
+            .cm-head { align-items: stretch; }
+            .cm-head > div { width: 100%; }
+            .cm-head h1 { font-size: 22px; }
+            .cm-head .cm-btn { width: 100%; justify-content: center; }
+
+            /* stat cards: two per row, last one full width */
+            .cm-stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .cm-stat { padding: 12px; gap: 10px; }
+            .cm-stat:last-child { grid-column: 1 / -1; }
+            .cm-stat-ico { width: 36px; height: 36px; border-radius: 10px; }
+            .cm-stat-ico svg { width: 18px; height: 18px; }
+            .cm-stat-label { font-size: 12px; }
+            .cm-stat-num { font-size: 22px; }
+
+            /* toolbar */
+            .cm-search { width: 100%; }
+            .cm-bar > * { width: 100%; }
+            .cm-tabs { display: flex; }
+            .cm-tab { flex: 1; text-align: center; }
+
+            /* table -> cards */
+            .cm-scroll { overflow-x: visible; }
+            .cm table, .cm thead, .cm tbody, .cm tr, .cm td { display: block; width: 100%; min-width: 0; }
+
+            /* keep only "select all" from the header */
+            .cm thead tr { display: flex; align-items: center; padding: 10px 14px; background: #fafbfc; border-bottom: 1px solid var(--line); }
+            .cm thead th { display: none; }
+            .cm thead th.col-check { display: flex; align-items: center; width: auto; padding: 0; border: 0; background: transparent; }
+            .cm thead th.col-check::after { content: "Select all"; margin-left: 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+            .cm tbody tr { position: relative; padding: 14px 14px 12px; border-bottom: 8px solid var(--paper); }
+            .cm tbody tr:last-child { border-bottom: 0; }
+
+            .cm td {
+                display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                padding: 9px 0; border-bottom: 1px dashed #eef1f4; text-align: left;
+            }
+            .cm td[data-label]::before { content: attr(data-label); flex: none; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+            .cm td.col-num { display: none; }
+            .cm td.col-check { position: absolute; top: 16px; right: 14px; width: auto; padding: 0; border: 0; }
+            .cm td.cm-main { padding: 0 34px 12px 0; border-bottom: 1px solid #eef1f4; }
+            .cm td.cm-act { border-bottom: 0; padding: 12px 0 0; }
+            .cm td.cm-act .cm-actions { width: 100%; justify-content: flex-start; gap: 8px; }
+            .cm .cm-val { text-align: right; }
+            .cm-who { min-width: 0; }
+
+            /* bigger tap targets */
+            .cm .cm-icon { width: 40px; height: 40px; background: var(--paper); }
+            .cm .cm-icon.danger { background: var(--danger-soft); }
+            .cm .cm-icon.danger:hover { background: var(--danger); color: #fff; }
+
+            .cm-empty { width: 100%; }
+
+            /* footer + pagination */
+            .cm-foot { flex-direction: column; align-items: stretch; text-align: center; }
+            .cm-foot nav { max-width: 100%; }
+
+            /* selection bar */
+            .cm-selbar { width: calc(100% - 24px); justify-content: space-between; }
+
+            /* details modal becomes a bottom sheet */
+            .cm-modal { padding: 0; align-items: flex-end; }
+            .cm-modal-card { max-width: none; max-height: 92vh; border-radius: 18px 18px 0 0; }
+            .cm-modal-head { padding: 16px; }
+            .cm-modal-body { padding: 4px 16px 8px; }
+            .cm-modal-foot { padding: 12px 16px; }
+            .cm-modal-foot .cm-btn { flex: 1 1 100%; justify-content: center; }
+        }
+
+        @media (max-width: 560px) {
+            .cm-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+
+    {{-- icon sprite --}}
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+            <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+            <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 5-10 5L2 7l10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></symbol>
+            <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></symbol>
+            <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></symbol>
+            <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+            <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
+            <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8"/><path d="M10 12h4"/></symbol>
+            <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></symbol>
+            <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M10 15V9M14 15V9"/></symbol>
+            <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+        </defs>
+    </svg>
+
+    <div class="cm">
+
+        {{-- Page head --}}
+        <div class="cm-head">
             <div>
-                <h1>Customer Management</h1>
-                <p>Manage and monitor all your customers in one place</p>
+                <h1>Customers</h1>
+                <p>Search, filter and manage everyone who has signed up.</p>
             </div>
+            <a href="{{ route('admin.customers.trash') }}" class="cm-btn cm-btn-danger">
+                <svg class="i"><use href="#i-trash" /></svg>
+                Deleted customers
+                @if (($deletedCustomers ?? 0) > 0)
+                    <span class="cm-count">{{ $deletedCustomers }}</span>
+                @endif
+            </a>
         </div>
 
-        <!-- Stats Cards -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-info">
-                    <h3>Total Customers</h3>
-                    <div class="stat-number">{{ $totalCustomers ? $totalCustomers : 0  }}</div>
+        {{-- Overview --}}
+        <div class="cm-stats">
+            <a href="{{ route('admin.customers.index', $q) }}" class="cm-stat s-total">
+                <span class="cm-stat-ico"><svg class="i"><use href="#i-users" /></svg></span>
+                <div>
+                    <div class="cm-stat-label">Total customers</div>
+                    <div class="cm-stat-num">{{ $totalCustomers ?? 0 }}</div>
                 </div>
-                <div class="stat-icon">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm8 6v2c0 .55-.45 1-1 1h-2c-.55 0-1-.45-1-1v-2c0-.55.45-1 1-1h2c.55 0 1 .45 1 1zM8 11c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V17c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-.5c0-2.33-4.67-3.5-7-3.5z"/>
-                    </svg>
+            </a>
+
+            <a href="{{ route('admin.customers.index', $q + ['status' => 1]) }}" class="cm-stat s-active">
+                <span class="cm-stat-ico"><svg class="i"><use href="#i-check" /></svg></span>
+                <div>
+                    <div class="cm-stat-label">Active</div>
+                    <div class="cm-stat-num">{{ $activeCustomers ?? 0 }}</div>
                 </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-info">
-                    <h3>Active Customers</h3>
-                    <div class="stat-number">{{ $activeCustomers ? $activeCustomers : 0 }}</div>
+            </a>
+
+            <a href="{{ route('admin.customers.index', $q + ['status' => 0]) }}" class="cm-stat s-inactive">
+                <span class="cm-stat-ico"><svg class="i"><use href="#i-pause" /></svg></span>
+                <div>
+                    <div class="cm-stat-label">Inactive</div>
+                    <div class="cm-stat-num">{{ $inactiveCustomers ?? 0 }}</div>
                 </div>
-                <div class="stat-icon">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-info">
-                    <h3>Inactive Customer</h3>
-                    <div class="stat-number">{{ $inactiveCustomers ? $inactiveCustomers : 0 }}</div>
-                </div>
-                <div class="stat-icon">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M11.5 2C6.81 2 3 5.81 3 10.5S6.81 19 11.5 19h.5v3l4-4-4-4v3h-.5C7.56 17 5 14.44 5 11.5S7.56 6 11.5 6 18 8.56 18 11.5c0 1.58-.66 3-1.73 4.05l1.42 1.42A6.96 6.96 0 0 0 20 11.5 8.5 8.5 0 0 0 11.5 2z"/>
-                    </svg>
+            </a>
+
+            <div class="cm-stat s-verified">
+                <span class="cm-stat-ico"><svg class="i"><use href="#i-shield" /></svg></span>
+                <div>
+                    <div class="cm-stat-label">Email verified</div>
+                    <div class="cm-stat-num">{{ $verifiedCustomers ?? 0 }}</div>
                 </div>
             </div>
-            <div class="stat-card">
-                <div class="stat-info">
-                    <h3>Verified Customers</h3>
-                    <div class="stat-number">{{$verifiedCustomers ? $verifiedCustomers : 0}}</div>
+
+            <a href="{{ route('admin.customers.trash') }}" class="cm-stat s-deleted">
+                <span class="cm-stat-ico"><svg class="i"><use href="#i-trash" /></svg></span>
+                <div>
+                    <div class="cm-stat-label">Deleted</div>
+                    <div class="cm-stat-num">{{ $deletedCustomers ?? 0 }}</div>
                 </div>
-                <div class="stat-icon">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm0 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
-                    </svg>
-                </div>
-            </div>
+            </a>
         </div>
 
-        <!-- Toolbar -->
-        <div class="toolbar">
-            <div class="action-group">
-                <button onclick="clearSelection()" class="btn btn-danger">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                        <line x1="10" y1="11" x2="10" y2="17"/>
-                        <line x1="14" y1="11" x2="14" y2="17"/>
-                    </svg>
-                    Clear Selection
-                </button>
-                <button onclick="handleSendMail()" class="btn btn-primary" style="position: relative;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
-                    </svg>
-                    Send Mail
-                    <span id="selectedCount" class="selected-count">0</span>
-                </button>
-            </div>
-            <div class="action-group">
-                <form action="{{ route('admin.customers.index') }}" method="GET" style="display: flex; gap: 12px;">
-                    <select name="status" onchange="this.form.submit()" class="filter-select">
-                        <option value="">All Customers</option>
-                        <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>Active Customers</option>
-                        <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>Inactive Customers</option>
-                    </select>
+        {{-- Table --}}
+        <div class="cm-panel">
+            <div class="cm-bar">
+                <nav class="cm-tabs" aria-label="Filter customers">
+                    <a href="{{ route('admin.customers.index', $q) }}" class="cm-tab {{ $current === 'all' ? 'on' : '' }}">All</a>
+                    <a href="{{ route('admin.customers.index', $q + ['status' => 1]) }}" class="cm-tab {{ $current === '1' ? 'on' : '' }}">Active</a>
+                    <a href="{{ route('admin.customers.index', $q + ['status' => 0]) }}" class="cm-tab {{ $current === '0' ? 'on' : '' }}">Inactive</a>
+                </nav>
+
+                <form action="{{ route('admin.customers.index') }}" method="GET" class="cm-search" role="search">
+                    @if (request()->filled('status'))
+                        <input type="hidden" name="status" value="{{ request('status') }}">
+                    @endif
+                    <svg class="i"><use href="#i-search" /></svg>
+                    <input type="text" name="search" value="{{ request('search') }}"
+                        placeholder="Search by name or email" aria-label="Search customers">
                 </form>
-                <div class="search-wrapper">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zM9.5 14C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-                    </svg>
-                    <form action="{{ route('admin.customers.index') }}" method="GET">
-                        <input type="text" name="search" placeholder="Search by name or email..." value="{{ request('search') }}">
-                    </form>
-                </div>
             </div>
-        </div>
 
-        <!-- Table -->
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width: 40px;">
-                            <input type="checkbox" id="select_all" class="checkbox">
-                        </th>
-                        <th style="width: 50px;">#</th>
-                        <th>Customer Information</th>
-                        <th>Recent Plans</th>
-                        <th>Status</th>
-                        <th>Verify Status</th>
-                        <th>Joined Date</th>
-                        <th>Plans</th>
-                        <th style="width: 100px;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (isset($customers) && count($customers) > 0)
-                        @foreach ($customers as $customer)
+            <div class="cm-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="col-check"><input type="checkbox" id="select_all" aria-label="Select all customers"></th>
+                            <th class="col-num">#</th>
+                            <th>Customer</th>
+                            <th class="center">Plan</th>
+                            <th class="center">Status</th>
+                            <th class="center">Email</th>
+                            <th class="center">Joined</th>
+                            <th class="center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($customers as $customer)
+                            @php
+                                $details = [
+                                    'id' => $customer->id,
+                                    'name' => $customer->name,
+                                    'email' => $customer->email,
+                                    'phone' => $customer->phone,
+                                    'company_name' => $customer->company_name,
+                                    'gst_number' => $customer->gst_number,
+                                    'address' => $customer->address,
+                                    'city' => $customer->city,
+                                    'state' => $customer->state,
+                                    'country' => $customer->country,
+                                    'pincode' => $customer->pincode,
+                                    'created_by' => $customer->created_by,
+                                    'plan' => optional($customer->plan)->name,
+                                    'business_type' => optional($customer->businessType)->name,
+                                    'plan_mode' => $customer->plan_mode,
+                                    'is_active' => (bool) $customer->is_active,
+                                    'is_trial' => (bool) $customer->is_trial,
+                                    'products_qr' => $customer->products_qr,
+                                    'verified_at' => $customer->email_verified_at
+                                        ? $customer->email_verified_at->format('d M Y, h:i A')
+                                        : null,
+                                    'joined_at' => $customer->created_at->format('d M Y, h:i A'),
+                                    'verify_mail_url' => route('customer.sendVerificationMail', $customer->id),
+                                ];
+                            @endphp
                             <tr>
-                                <td>
-                                    <input type="checkbox" name="select_customer[]" value="{{ $customer['id'] }}" class="customer_checkbox checkbox">
+                                <td class="col-check">
+                                    <input type="checkbox" name="select_customer[]" value="{{ $customer['id'] }}"
+                                        class="customer_checkbox" aria-label="Select {{ $customer['name'] }}">
                                 </td>
-                                <td style="font-weight: 600; color: #64748b;">
+                                <td class="col-num">
                                     {{ $loop->iteration + ($customers->currentPage() - 1) * $customers->perPage() }}
                                 </td>
-                               
-                                <td>
-                                    <div class="customer-info">
-                                        <div class="customer-avatar">
-                                            {{ substr($customer['name'], 0, 1) }}
+
+                                <td class="cm-main">
+                                    <div class="cm-who">
+                                        <div class="cm-av av-{{ ord(strtolower(substr($customer['name'], 0, 1))) % 6 }}">
+                                            {{ strtoupper(mb_substr($customer['name'], 0, 1)) }}
                                         </div>
                                         <div>
-                                            <div style="font-weight: 700; color: #1e293b;">{{ $customer['name'] }}</div>
-                                            <div style="font-size: 12px; color: #94a3b8;">{{ $customer['email'] }}</div>
+                                            <div class="cm-name">{{ $customer['name'] }}</div>
+                                            <div class="cm-mail">{{ $customer['email'] }}</div>
                                         </div>
                                     </div>
                                 </td>
-                                <td style="font-weight: 600; color: #64748b;">
-                                {{$customer->plan->name ?? ''}}
-                               </td>
-                                <td>
-                                    @if ($customer->is_active)
-                                        <span class="badge badge-active">Active</span>
+
+                                <td class="center" data-label="Plan">
+                                    @if (optional($customer->plan)->name)
+                                        <span class="cm-pill plan">{{ $customer->plan->name }}</span>
                                     @else
-                                        <span class="badge badge-inactive">Inactive</span>
+                                        <span class="cm-none">No plan</span>
                                     @endif
                                 </td>
-                                
-                                <td>
-                                    @if ($customer->email_verified_at)
-                                        <span class="badge badge-verified" style="background-color: #48bb78; color: white;">Verified</span>
+
+                                <td class="center" data-label="Status">
+                                    @if ($customer->is_active)
+                                        <span class="cm-pill on"><span class="cm-dot green"></span>Active</span>
                                     @else
-                                        <a href="{{ route('customer.sendVerificationMail', $customer->id) }}">
-                                            <button class="action-btn" title="Not Verified">
-                                                Send Verification Mail
-                                            </button>
+                                        <span class="cm-pill off"><span class="cm-dot red"></span>Inactive</span>
+                                    @endif
+                                </td>
+
+                                <td class="center" data-label="Email">
+                                    @if ($customer->email_verified_at)
+                                        <span class="cm-pill ok"><svg class="i"><use href="#i-check" /></svg>Verified</span>
+                                    @else
+                                        <a href="{{ route('customer.sendVerificationMail', $customer->id) }}" class="cm-verify">
+                                            <svg class="i" style="width:14px;height:14px"><use href="#i-mail" /></svg>
+                                            Send verification
                                         </a>
                                     @endif
                                 </td>
-                                <td>
-                                    {{ $customer['created_at']->format('d M Y') }}
-                                    <div style="font-size: 11px; color: #94a3b8;">{{ $customer['created_at']->format('h:i A') }}</div>
+
+                                <td class="center" data-label="Joined">
+                                    <div class="cm-val">
+                                        <div class="cm-date">{{ $customer['created_at']->format('d M Y') }}</div>
+                                        <div class="cm-time">{{ $customer['created_at']->format('h:i A') }}</div>
+                                    </div>
                                 </td>
-                                <td>
-                                    <a href="{{ route('admin.customers.plans', $customer->id) }}">
-                                        <button class="action-btn" title="View Plans">
-                                            <svg viewBox="0 0 24 24">
-                                                <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6V11c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
-                                            </svg>
+
+                                <td class="center cm-act">
+                                    <div class="cm-actions">
+                                        <button type="button" class="cm-icon" data-tip="View details"
+                                            aria-label="View details" data-customer="{{ json_encode($details) }}"
+                                            onclick="viewCustomer(this)">
+                                            <svg class="i"><use href="#i-eye" /></svg>
                                         </button>
-                                    </a>
-                                </td>
-                                <td>
-                                    <div class="action-buttons">
-                                        <button class="action-btn" onclick="viewCustomer({{ $customer['id'] }})" title="View Details">
-                                            <svg viewBox="0 0 24 24">
-                                                <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
-                                            </svg>
-                                        </button>
-                                        <button class="action-btn" onclick="editCustomer({{ $customer['id'] }})" title="Edit Customer">
-                                            <svg viewBox="0 0 24 24">
-                                                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 5.63l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83c.39-.39.39-1.02 0-1.41z"/>
-                                            </svg>
+
+                                        @unless ($customer->email_verified_at)
+                                            <button type="button" class="cm-icon" data-tip="Verify email"
+                                                aria-label="Verify email manually"
+                                                onclick="verifyCustomer({{ $customer->id }}, @js($customer->name))">
+                                                <svg class="i"><use href="#i-check" /></svg>
+                                            </button>
+                                        @endunless
+
+                                        <a href="{{ route('admin.customers.plans', $customer->id) }}" class="cm-icon"
+                                            data-tip="Plans" aria-label="View plans">
+                                            <svg class="i"><use href="#i-layers" /></svg>
+                                        </a>
+
+                                        <button type="button" class="cm-icon danger" data-tip="Delete"
+                                            aria-label="Delete customer"
+                                            onclick="deleteCustomer({{ $customer['id'] }}, @js($customer['name']))">
+                                            <svg class="i"><use href="#i-trash" /></svg>
                                         </button>
                                     </div>
                                 </td>
                             </tr>
-                        @endforeach
-                    @else
-                        <tr>
-                            <td colspan="7" class="empty-state">
-                                <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm8 6v2c0 .55-.45 1-1 1h-2c-.55 0-1-.45-1-1v-2c0-.55.45-1 1-1h2c.55 0 1 .45 1 1zM8 11c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V17c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-.5c0-2.33-4.67-3.5-7-3.5z"/>
-                                </svg>
-                                <p>No customers found</p>
-                                <p style="font-size: 12px; margin-top: 4px;">Try adjusting your search or filter</p>
-                            </td>
-                        </tr>
-                    @endif
-                </tbody>
-            </table>
+                        @empty
+                            <tr>
+                                <td colspan="8">
+                                    <div class="cm-empty">
+                                        <div class="ring"><svg class="i"><use href="#i-users" /></svg></div>
+                                        <strong>No customers found</strong>
+                                        <span>Try a different search term or switch the filter to All.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="cm-foot">
+                <span>Showing {{ $customers->firstItem() ?? 0 }}–{{ $customers->lastItem() ?? 0 }} of {{ $customers->total() }}</span>
+                {{ $customers->onEachSide(1)->links('pagination::tailwind') }}
+            </div>
         </div>
 
-        <!-- Pagination -->
-        <div class="pagination">
-            {{ $customers->links('pagination::tailwind') }}
+        {{-- Details modal --}}
+        <div class="cm-modal" id="cmModal" hidden role="dialog" aria-modal="true" aria-labelledby="mName">
+            <div class="cm-modal-backdrop" onclick="closeCustomerModal()"></div>
+            <div class="cm-modal-card">
+                <div class="cm-modal-head">
+                    <div class="cm-av" id="mAvatar" style="width:52px;height:52px;font-size:20px"></div>
+                    <div style="flex:1;min-width:0">
+                        <div class="cm-name" id="mName" style="font-size:18px"></div>
+                        <div class="cm-mail" id="mEmail"></div>
+                        <div class="cm-modal-pills" id="mPills"></div>
+                    </div>
+                    <button type="button" class="cm-icon" onclick="closeCustomerModal()" aria-label="Close">
+                        <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <path d="M18 6L6 18M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="cm-modal-body" id="mBody"></div>
+
+                <div class="cm-modal-foot">
+                    <a href="#" id="mSendMail" class="cm-btn" hidden>
+                        <svg class="i"><use href="#i-mail" /></svg>Send verification mail
+                    </a>
+                    <button type="button" id="mVerify" class="cm-btn cm-btn-solid" hidden>
+                        <svg class="i"><use href="#i-check" /></svg>Verify email manually
+                    </button>
+                    <button type="button" class="cm-btn" onclick="closeCustomerModal()">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <form id="verifyForm" method="POST" style="display:none;">@csrf</form>
+
+        {{-- Selection bar (appears when customers are ticked) --}}
+        <div class="cm-selbar" id="selBar" role="region" aria-live="polite">
+            <span><b id="selectedCount">0</b> selected</span>
+            <button type="button" class="cm-btn cm-btn-solid" onclick="handleSendMail()">
+                <svg class="i"><use href="#i-mail" /></svg>Send mail
+            </button>
+            <button type="button" class="cm-btn ghost" onclick="clearSelection()">Clear</button>
         </div>
     </div>
-</div>
 
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script>
-    // Global State
-    let selectedCustomers = JSON.parse(localStorage.getItem('selectedCustomers')) || [];
-    let isAllSelected = localStorage.getItem('isAllSelected') === 'true';
+    <form id="deleteForm" method="POST" style="display:none;">
+        @csrf
+        @method('DELETE')
+    </form>
 
-    function updateSelectedCount() {
-        let count = isAllSelected ? {{ $customers->total() }} : selectedCustomers.length;
-        document.getElementById('selectedCount').innerText = count;
-    }
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // ---------- Selection state (kept in localStorage) ----------
+        let selectedCustomers = JSON.parse(localStorage.getItem('selectedCustomers')) || [];
+        let isAllSelected = localStorage.getItem('isAllSelected') === 'true';
 
-    document.addEventListener("DOMContentLoaded", function() {
-        let checkboxes = document.querySelectorAll('.customer_checkbox');
-        let selectAll = document.getElementById('select_all');
+        function updateSelectedCount() {
+            const count = isAllSelected ? {{ $customers->total() }} : selectedCustomers.length;
+            document.getElementById('selectedCount').innerText = count;
+            document.getElementById('selBar').classList.toggle('show', count > 0);
 
-        checkboxes.forEach(cb => {
-            if (isAllSelected || selectedCustomers.includes(cb.value)) {
-                cb.checked = true;
-            }
-            cb.addEventListener('change', function() {
-                if (isAllSelected) {
+            document.querySelectorAll('.customer_checkbox').forEach(cb => {
+                cb.closest('tr').classList.toggle('picked', cb.checked);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const checkboxes = document.querySelectorAll('.customer_checkbox');
+            const selectAll = document.getElementById('select_all');
+
+            checkboxes.forEach(cb => {
+                if (isAllSelected || selectedCustomers.includes(cb.value)) cb.checked = true;
+
+                cb.addEventListener('change', function() {
+                    if (isAllSelected) {
+                        isAllSelected = false;
+                        localStorage.setItem('isAllSelected', 'false');
+                        selectedCustomers = [];
+                        selectAll.checked = false;
+                    }
+                    if (this.checked) {
+                        if (!selectedCustomers.includes(this.value)) selectedCustomers.push(this.value);
+                    } else {
+                        selectedCustomers = selectedCustomers.filter(id => id !== this.value);
+                    }
+                    localStorage.setItem('selectedCustomers', JSON.stringify(selectedCustomers));
+                    updateSelectedCount();
+                });
+            });
+
+            selectAll.checked = isAllSelected;
+            selectAll.addEventListener('change', function() {
+                if (this.checked) {
+                    isAllSelected = true;
+                    localStorage.setItem('isAllSelected', 'true');
+                    localStorage.removeItem('selectedCustomers');
+                    selectedCustomers = [];
+                    checkboxes.forEach(cb => cb.checked = true);
+                } else {
                     isAllSelected = false;
                     localStorage.setItem('isAllSelected', 'false');
                     selectedCustomers = [];
+                    localStorage.setItem('selectedCustomers', JSON.stringify(selectedCustomers));
+                    checkboxes.forEach(cb => cb.checked = false);
                 }
-                if (this.checked) {
-                    if (!selectedCustomers.includes(this.value)) {
-                        selectedCustomers.push(this.value);
-                    }
-                } else {
-                    selectedCustomers = selectedCustomers.filter(id => id !== this.value);
-                }
-                localStorage.setItem('selectedCustomers', JSON.stringify(selectedCustomers));
                 updateSelectedCount();
             });
-        });
 
-        selectAll.addEventListener('change', function() {
-            if (this.checked) {
-                isAllSelected = true;
-                localStorage.setItem('isAllSelected', 'true');
-                localStorage.removeItem('selectedCustomers');
-                checkboxes.forEach(cb => cb.checked = true);
-            } else {
-                isAllSelected = false;
-                localStorage.setItem('isAllSelected', 'false');
-                selectedCustomers = [];
-                localStorage.setItem('selectedCustomers', JSON.stringify(selectedCustomers));
-                checkboxes.forEach(cb => cb.checked = false);
-            }
             updateSelectedCount();
         });
 
-        updateSelectedCount();
-    });
-
-    function clearSelection() {
-        localStorage.removeItem('selectedCustomers');
-        localStorage.removeItem('isAllSelected');
-        location.reload();
-    }
-
-    function handleSendMail() {
-        let selected = JSON.parse(localStorage.getItem('selectedCustomers')) || [];
-        let isAll = localStorage.getItem('isAllSelected') === 'true';
-
-        if (!isAll && selected.length === 0) {
-            Swal.fire({
-                icon: 'warning',
-                title: 'No Customer Selected',
-                text: 'Please select at least one customer!',
-            });
-            return;
+        function clearSelection() {
+            localStorage.removeItem('selectedCustomers');
+            localStorage.removeItem('isAllSelected');
+            location.reload();
         }
 
-        let url = "{{ route('admin.customers.customer-mail') }}";
-        let params = new URLSearchParams(window.location.search);
-        let search = params.get('search');
-        let status = params.get('status');
-        
-        if (isAll) {
-            url += "?all=true";
-            if (search) {
-                url += "&search=" + encodeURIComponent(search);
-            } else if (status) {
-                url += "&status=" + encodeURIComponent(status);
+        function handleSendMail() {
+            const selected = JSON.parse(localStorage.getItem('selectedCustomers')) || [];
+            const isAll = localStorage.getItem('isAllSelected') === 'true';
+
+            if (!isAll && selected.length === 0) {
+                Swal.fire({ icon: 'warning', title: 'No customer selected', text: 'Select at least one customer first.' });
+                return;
             }
-        } else {
-            url += "?ids=" + selected.join(',');
+
+            let url = "{{ route('admin.customers.customer-mail') }}";
+            const params = new URLSearchParams(window.location.search);
+            const search = params.get('search');
+            const status = params.get('status');
+
+            if (isAll) {
+                url += '?all=true';
+                if (search) url += '&search=' + encodeURIComponent(search);
+                else if (status) url += '&status=' + encodeURIComponent(status);
+            } else {
+                url += '?ids=' + selected.join(',');
+            }
+            window.location.href = url;
         }
-        window.location.href = url;
-    }
 
-    function viewCustomer(id) {
-        console.log('View customer:', id);
-    }
+        // ---------- Details modal ----------
+        const cmModal = document.getElementById('cmModal');
+        let modalCustomer = null;
 
-    function editCustomer(id) {
-        console.log('Edit customer:', id);
-    }
-</script>
+        function pill(text, cls) {
+            const s = document.createElement('span');
+            s.className = 'cm-pill ' + cls;
+            s.textContent = text;
+            return s;
+        }
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
- @if (session('success'))
-            <script>
-                Swal.fire({
-                    toast: true,
-                    position: 'top-end',
-                    icon: 'success',
-                    title: "{{ session('success') }}",
-                    showConfirmButton: false,
-                    timer: 3000,
-                    background: 'white',
-                    backdrop: false
+        function viewCustomer(btn) {
+            const c = JSON.parse(btn.dataset.customer);
+            modalCustomer = c;
+
+            const av = document.getElementById('mAvatar');
+            av.textContent = (c.name || '?').charAt(0).toUpperCase();
+            av.className = 'cm-av av-' + ((c.name || 'a').toLowerCase().charCodeAt(0) % 6);
+            document.getElementById('mName').textContent = c.name;
+            document.getElementById('mEmail').textContent = c.email;
+
+            const pills = document.getElementById('mPills');
+            pills.replaceChildren(
+                pill(c.is_active ? 'Active' : 'Inactive', c.is_active ? 'on' : 'off'),
+                pill(c.verified_at ? 'Email verified' : 'Email not verified', c.verified_at ? 'on' : 'off')
+            );
+            if (c.is_trial) pills.appendChild(pill('Trial', 'plan'));
+
+            const sections = [
+                ['Contact', [['Phone', c.phone], ['Email', c.email]]],
+                ['Company', [['Company name', c.company_name], ['GST number', c.gst_number], ['Business type', c.business_type]]],
+                ['Address', [['Address', c.address, 'full'], ['City', c.city], ['State', c.state], ['Country', c.country], ['Pincode', c.pincode]]],
+                ['Subscription', [['Plan', c.plan], ['Plan mode', c.plan_mode], ['Trial', c.is_trial ? 'Yes' : 'No'], ['Products QR', c.products_qr, 'link']]],
+                ['Account', [['Created by', c.created_by], ['Joined', c.joined_at], ['Email verified on', c.verified_at]]]
+            ];
+
+            const body = document.getElementById('mBody');
+            body.replaceChildren();
+            sections.forEach(([title, fields]) => {
+                const sec = document.createElement('div');
+                sec.className = 'cm-sec';
+                const h = document.createElement('h3');
+                h.textContent = title;
+                const grid = document.createElement('dl');
+                grid.className = 'cm-grid';
+
+                fields.forEach(([label, value, mode]) => {
+                    const box = document.createElement('div');
+                    box.className = 'cm-field' + (mode === 'full' ? ' full' : '');
+                    const dt = document.createElement('dt');
+                    dt.textContent = label;
+                    const dd = document.createElement('dd');
+                    const has = value !== null && value !== undefined && value !== '';
+                    if (!has) {
+                        dd.className = 'empty';
+                        dd.textContent = '—';
+                    } else if (mode === 'link' && /^https?:\/\//i.test(value)) {
+                        const a = document.createElement('a');
+                        a.href = value;
+                        a.target = '_blank';
+                        a.rel = 'noopener';
+                        a.textContent = 'Open QR';
+                        dd.appendChild(a);
+                    } else {
+                        dd.textContent = value;
+                    }
+                    box.append(dt, dd);
+                    grid.appendChild(box);
                 });
-            </script>
-        @endif
+                sec.append(h, grid);
+                body.appendChild(sec);
+            });
 
-        @if (session('error'))
-            <script>
-                Swal.fire({
-                    toast: true,
-                    position: 'top-end',
-                    icon: 'error',
-                    title: "{{ session('error') }}",
-                    showConfirmButton: false,
-                    timer: 3000,
-                    background: 'white',
-                    backdrop: false
-                });
-            </script>
-        @endif
-        
+            const unverified = !c.verified_at;
+            const sendBtn = document.getElementById('mSendMail');
+            sendBtn.hidden = !unverified;
+            sendBtn.href = c.verify_mail_url;
+            document.getElementById('mVerify').hidden = !unverified;
+
+            cmModal.hidden = false;
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeCustomerModal() {
+            cmModal.hidden = true;
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !cmModal.hidden) closeCustomerModal();
+        });
+        document.getElementById('mVerify').addEventListener('click', () => {
+            if (modalCustomer) verifyCustomer(modalCustomer.id, modalCustomer.name);
+        });
+
+        // ---------- Manual email verification ----------
+        function verifyCustomer(id, name) {
+            Swal.fire({
+                title: 'Verify email manually?',
+                text: name + "'s email will be marked as verified without sending a mail.",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#0f766e',
+                cancelButtonColor: '#64707d',
+                confirmButtonText: 'Yes, verify',
+                reverseButtons: true
+            }).then(result => {
+                if (!result.isConfirmed) return;
+                const form = document.getElementById('verifyForm');
+                form.action = "{{ url('admin/customers') }}/" + id + "/verify-email";
+                form.submit();
+            });
+        }
+
+        // ---------- Delete ----------
+        function deleteCustomer(id, name) {
+            Swal.fire({
+                title: 'Delete this customer?',
+                text: name + ' will move to Deleted customers. You can restore them later.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d1344a',
+                cancelButtonColor: '#64707d',
+                confirmButtonText: 'Delete customer',
+                cancelButtonText: 'Keep',
+                reverseButtons: true,
+                focusCancel: true
+            }).then((result) => {
+                if (!result.isConfirmed) return;
+
+                // drop the deleted id from the saved selection
+                selectedCustomers = selectedCustomers.filter(x => x !== String(id));
+                localStorage.setItem('selectedCustomers', JSON.stringify(selectedCustomers));
+
+                const form = document.getElementById('deleteForm');
+                form.action = "{{ url('admin/customers') }}/" + id;
+                form.submit();
+            });
+        }
+    </script>
+
+    @if (session('success'))
+        <script>
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: @js(session('success')), showConfirmButton: false, timer: 3000, backdrop: false });
+        </script>
+    @endif
+    @if (session('error'))
+        <script>
+            Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: @js(session('error')), showConfirmButton: false, timer: 3000, backdrop: false });
+        </script>
+    @endif
+
 @endsection
